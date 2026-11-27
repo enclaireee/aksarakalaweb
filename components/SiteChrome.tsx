@@ -2,9 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { downloadCopy } from "@/lib/copy/download";
+import {
+  downloadCopy,
+  formatMacMeta,
+  formatReleaseFacts,
+  formatWindowsMeta,
+} from "@/lib/copy/download";
 import { onActiveScene, scrollToScene } from "@/lib/scroll-engine";
-import { LINKS, SCENES, detectPlatform, type Platform } from "@/lib/site";
+import {
+  LINKS,
+  SCENES,
+  detectPlatform,
+  onOpenDownloadDialog,
+  type Platform,
+  type ReleaseInfo,
+} from "@/lib/site";
 
 const EMBERS = [
   { left: "8%", top: "72%", delay: "0s", color: "#fce09b" },
@@ -23,7 +35,7 @@ const INK_IMG =
   "[filter:drop-shadow(1px_0_0_#090612)_drop-shadow(-1px_0_0_#090612)_drop-shadow(0_1px_0_#090612)_drop-shadow(0_-1px_0_#090612)]";
 
 /** Fixed layer over every scene: header controls, scene rail, drifting embers. */
-export function SiteChrome() {
+export function SiteChrome({ release }: { release: ReleaseInfo }) {
   const { lang, toggleLang } = useLanguage();
   const [active, setActive] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -31,8 +43,19 @@ export function SiteChrome() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [platform, setPlatform] = useState<Platform>("other");
   const t = downloadCopy[lang];
+  const windowsMeta = formatWindowsMeta(release.windowsSizeMb);
+  const macMeta = formatMacMeta(release.macArmSizeMb);
+  const facts = formatReleaseFacts(lang, release.version);
+
+  const openDialog = () => {
+    setPlatform(detectPlatform());
+    if (!dialogRef.current?.open) {
+      dialogRef.current?.showModal();
+    }
+  };
 
   useEffect(() => onActiveScene(setActive), []);
+  useEffect(() => onOpenDownloadDialog(openDialog), []);
 
   useEffect(() => {
     // Low-end devices (<= 4 GB RAM or <= 4 cores) skip the purely decorative extras.
@@ -108,10 +131,7 @@ export function SiteChrome() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setPlatform(detectPlatform());
-              dialogRef.current?.showModal();
-            }}
+            onClick={openDialog}
             aria-haspopup="dialog"
             className={`font-pixel cursor-pointer border border-[#fce09b] px-3 py-1.5 text-xs tracking-wider transition-all duration-300 ${
               atEnd
@@ -138,7 +158,7 @@ export function SiteChrome() {
                 {lang === "en" ? "Download" : "Unduh"}
               </h2>
               <p className="font-pixel mt-1 text-[10px] tracking-wider text-[#f8f4ec]/60">
-                {t.facts}
+                {facts}
               </p>
             </div>
             <button
@@ -153,12 +173,12 @@ export function SiteChrome() {
 
           {(platform === "mac"
             ? [
-                { id: "mac", href: LINKS.macArm, label: t.mac, meta: t.macMeta },
-                { id: "windows", href: LINKS.windows, label: t.windows, meta: t.windowsMeta },
+                { id: "mac", href: LINKS.macArm, label: t.mac, meta: macMeta },
+                { id: "windows", href: LINKS.windows, label: t.windows, meta: windowsMeta },
               ]
             : [
-                { id: "windows", href: LINKS.windows, label: t.windows, meta: t.windowsMeta },
-                { id: "mac", href: LINKS.macArm, label: t.mac, meta: t.macMeta },
+                { id: "windows", href: LINKS.windows, label: t.windows, meta: windowsMeta },
+                { id: "mac", href: LINKS.macArm, label: t.mac, meta: macMeta },
               ]
           ).map((b) => (
             <a

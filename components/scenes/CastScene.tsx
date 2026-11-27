@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Scene, useCopy } from "@/components/Scene";
-import { scrollToScene } from "@/lib/scroll-engine";
+import { openDownloadDialog } from "@/lib/site";
 import { castCopy } from "@/lib/copy/cast";
 import { GLYPH_STROKES, type GlyphStroke } from "@/lib/glyph-strokes";
 import { GroundRows, PxSprite } from "./cast/PxSprite";
@@ -434,7 +434,8 @@ export function CastScene() {
             <button
               type="button"
               className={`${s.btn} font-display`}
-              onClick={() => scrollToScene("download", 1)}
+              onClick={openDownloadDialog}
+              aria-haspopup="dialog"
             >
               {t.download}
             </button>

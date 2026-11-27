@@ -20,6 +20,25 @@ export const LINKS = {
     "https://github.com/enclaireee/AksaraKala/releases/latest/download/AksaraKala.zip",
 } as const;
 
+export interface ReleaseInfo {
+  version: string | null;
+  windowsSizeMb: number | null;
+  macArmSizeMb: number | null;
+}
+
+const downloadDialogListeners = new Set<() => void>();
+
+export function openDownloadDialog() {
+  downloadDialogListeners.forEach((cb) => cb());
+}
+
+export function onOpenDownloadDialog(cb: () => void) {
+  downloadDialogListeners.add(cb);
+  return () => {
+    downloadDialogListeners.delete(cb);
+  };
+}
+
 export type Platform = "windows" | "mac" | "other";
 
 /** Browser-only: guess the visitor's OS so we can offer the matching build. */

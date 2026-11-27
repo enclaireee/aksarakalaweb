@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Scene, useCopy } from "@/components/Scene";
 import { scrollToScene } from "@/lib/scroll-engine";
+import { openDownloadDialog } from "@/lib/site";
 import { gateCopy } from "@/lib/copy/gate";
 import s from "./gate.module.css";
 
@@ -195,7 +196,8 @@ export function GateScene() {
               <button
                 type="button"
                 className={`${s.btn} ${s.btnPrimary} font-display`}
-                onClick={() => scrollToScene("download", 1)}
+                onClick={openDownloadDialog}
+                aria-haspopup="dialog"
               >
                 {t.download}
               </button>

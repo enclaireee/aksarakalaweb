@@ -6,18 +6,21 @@ import { PathsScene } from "@/components/scenes/PathsScene";
 import { JourneyScene } from "@/components/scenes/JourneyScene";
 import { BossesScene } from "@/components/scenes/BossesScene";
 import { DownloadScene } from "@/components/scenes/DownloadScene";
+import { getLatestRelease } from "@/lib/release";
 
-export default function Home() {
+export default async function Home() {
+  const release = await getLatestRelease();
+
   return (
     <main>
-      <SiteChrome />
+      <SiteChrome release={release} />
       <GateScene />
       <GameScene />
       <CastScene />
       <PathsScene />
       <JourneyScene />
       <BossesScene />
-      <DownloadScene />
+      <DownloadScene release={release} />
     </main>
   );
 }

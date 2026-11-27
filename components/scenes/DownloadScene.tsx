@@ -1,9 +1,20 @@
 "use client";
 
 import { useSyncExternalStore, type CSSProperties } from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { Scene, Sprite, useCopy } from "@/components/Scene";
-import { downloadCopy } from "@/lib/copy/download";
-import { LINKS, detectPlatform, type Platform } from "@/lib/site";
+import {
+  downloadCopy,
+  formatMacMeta,
+  formatReleaseFacts,
+  formatWindowsMeta,
+} from "@/lib/copy/download";
+import {
+  LINKS,
+  detectPlatform,
+  type Platform,
+  type ReleaseInfo,
+} from "@/lib/site";
 import s from "./download.module.css";
 
 const ART = "/game/art/";
@@ -52,7 +63,8 @@ function DownloadIcon() {
   );
 }
 
-export function DownloadScene() {
+export function DownloadScene({ release }: { release: ReleaseInfo }) {
+  const { lang } = useLanguage();
   const t = useCopy(downloadCopy);
   const platform = useSyncExternalStore(
     subscribeNever,
@@ -61,8 +73,18 @@ export function DownloadScene() {
   );
 
   const builds = [
-    { id: "windows", href: LINKS.windows, label: t.windows, meta: t.windowsMeta },
-    { id: "mac", href: LINKS.macArm, label: t.mac, meta: t.macMeta },
+    {
+      id: "windows",
+      href: LINKS.windows,
+      label: t.windows,
+      meta: formatWindowsMeta(release.windowsSizeMb),
+    },
+    {
+      id: "mac",
+      href: LINKS.macArm,
+      label: t.mac,
+      meta: formatMacMeta(release.macArmSizeMb),
+    },
   ];
   // Promote the visitor's own platform: first in the row, and the only bright button.
   if (platform === "mac") builds.reverse();
@@ -192,7 +214,9 @@ export function DownloadScene() {
               </a>
             </p>
 
-            <p className={`font-pixel ${s.facts}`}>{t.facts}</p>
+            <p className={`font-pixel ${s.facts}`}>
+              {formatReleaseFacts(lang, release.version)}
+            </p>
           </div>
         </div>
 
