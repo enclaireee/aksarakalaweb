@@ -17,6 +17,9 @@ export type Range = readonly [start: number, end: number];
 export interface SceneConfig {
   id: string;
   el: HTMLElement;
+  pin?: HTMLElement | null;
+  /** Whether the section carries an extra 100svh sticky hold cushion at the bottom. */
+  tail?: boolean;
   vars?: Record<string, Range>;
   /** Fraction of the scene spent fading in / out. 0 disables that side. */
   fadeIn?: number;
@@ -28,6 +31,7 @@ export interface SceneConfig {
 interface Entry extends SceneConfig {
   lastP: number;
   lastOn: boolean | null;
+  lastActive: boolean | null;
 }
 
 const entries = new Set<Entry>();
@@ -37,6 +41,8 @@ let rafId = 0;
 let listening = false;
 let smoothY = 0;
 let lastTargetY = 0;
+let cachedPinH = 0;
+let programmaticTarget: number | null = null;
 let activeId: string | null = null;
 let reducedMotion = false;
 
@@ -45,8 +51,27 @@ export const range = (p: number, start: number, end: number) =>
   clamp01((p - start) / (end - start));
 
 /** Smoothing time constant in ms: higher = floatier scroll, lower = snappier. */
-const SMOOTH_MS = 170;
+const SMOOTH_MS = 215;
+/** Max manual scrub speed in screens/sec so casual flicks don't skip beats. */
+const MAX_SCREENS_PER_SEC = 1.75;
+/** Max distance smoothY may trail behind native scroll during sustained fast scrolling. */
+const MAX_LAG_SCREENS = 0.85;
 let lastT = 0;
+
+function measurePinH() {
+  for (const e of entries) {
+    const h = e.pin?.offsetHeight ?? 0;
+    if (h > 0) {
+      cachedPinH = h;
+      return;
+    }
+  }
+  cachedPinH = window.innerHeight;
+}
+
+function cancelProgrammatic() {
+  programmaticTarget = null;
+}
 
 function frame(now: number) {
   // Time-based easing so 60Hz and 120Hz screens feel the same (a fixed
@@ -55,32 +80,49 @@ function frame(now: number) {
   const dt = Math.min(64, lastT ? now - lastT : 16.7);
   lastT = now;
   const targetY = window.scrollY;
-  const vh = window.innerHeight;
-  // A jump of over a screen in one frame (Home key, logo click, scrollbar drag)
-  // teleports; easing it would replay every scene in between, e.g. the gate
-  // zooming back out for a second after you land on the hero.
-  const jumped = Math.abs(targetY - lastTargetY) > vh;
+  const vh = cachedPinH || window.innerHeight;
+
+  if (programmaticTarget !== null && Math.abs(targetY - programmaticTarget) < 2) {
+    programmaticTarget = null;
+  }
+
+  // A jump of over a screen in one frame (Home key, scrollbar drag) or an
+  // active nav-rail scrollToScene() follows targetY directly without lag.
+  const jumped =
+    programmaticTarget !== null || Math.abs(targetY - lastTargetY) > vh * 1.15;
   lastTargetY = targetY;
   const diff = targetY - smoothY;
-  smoothY =
-    reducedMotion || jumped || Math.abs(diff) < 0.5
-      ? targetY
-      : smoothY + diff * (1 - Math.exp(-dt / SMOOTH_MS));
-  // Fast flicks: never trail more than a screen behind what's actually on screen.
-  smoothY = Math.min(targetY + vh, Math.max(targetY - vh, smoothY));
+
+  if (reducedMotion || jumped || Math.abs(diff) < 0.5) {
+    smoothY = targetY;
+  } else {
+    const eased = diff * (1 - Math.exp(-dt / SMOOTH_MS));
+    const maxStep = MAX_SCREENS_PER_SEC * vh * (dt / 1000);
+    smoothY += Math.sign(eased) * Math.min(Math.abs(eased), maxStep);
+    // Sustained fast scrolling: never trail more than MAX_LAG_SCREENS behind.
+    const leash = vh * MAX_LAG_SCREENS;
+    smoothY = Math.min(targetY + leash, Math.max(targetY - leash, smoothY));
+  }
+
   const lag = targetY - smoothY;
 
   // Read phase
-  const measured: Array<[Entry, number, boolean, boolean]> = [];
+  const measured: Array<[Entry, number, boolean, boolean, string]> = [];
+  let idx = 0;
+  let firstId: string | null = null;
   for (const e of entries) {
+    if (idx === 0) firstId = e.id;
     const rect = e.el.getBoundingClientRect();
-    const top = rect.top + lag; // where the section top sits at the smoothed position
-    const span = Math.max(1, rect.height - vh);
+    const tailPx = e.tail !== false ? vh : 0;
+    const span = Math.max(1, rect.height - vh - tailPx);
+    // An overlapped scene hasn't physically pinned at y = 0 while rect.top > 0.
+    const top = idx > 0 && rect.top > 0 ? rect.top : rect.top + lag;
     const p = clamp01(-top / span);
     // Visibility follows the real position: the pin is on screen there, not at the smoothed one.
     const on = rect.top < vh * 1.25 && rect.bottom > -vh * 0.25;
-    const centred = top <= vh * 0.5 && top + rect.height > vh * 0.5;
-    measured.push([e, p, on, centred]);
+    const centred = top <= 0 && -top <= span;
+    measured.push([e, p, on, centred, e.id]);
+    idx++;
   }
 
   // Write phase
@@ -91,16 +133,21 @@ function frame(now: number) {
       e.lastOn = on;
       e.el.dataset.on = on ? "true" : "false";
     }
-    if (Math.abs(p - e.lastP) < 0.0002) continue;
-    e.lastP = p;
-    const s = e.el.style;
-    s.setProperty("--p", p.toFixed(4));
-    const fi = e.fadeIn ?? 0.06;
-    const fo = e.fadeOut ?? 0.06;
+    const fi = e.fadeIn ?? 0.04;
+    const fo = e.fadeOut ?? 0.04;
     const fade = Math.min(
       fi > 0 ? clamp01(p / fi) : 1,
       fo > 0 ? clamp01((1 - p) / fo) : 1
     );
+    const interactive = fade > 0.05;
+    if (interactive !== e.lastActive) {
+      e.lastActive = interactive;
+      e.el.dataset.active = interactive ? "true" : "false";
+    }
+    if (Math.abs(p - e.lastP) < 0.0002) continue;
+    e.lastP = p;
+    const s = e.el.style;
+    s.setProperty("--p", p.toFixed(4));
     s.setProperty("--fade", fade.toFixed(4));
     if (e.vars) {
       for (const name in e.vars) {
@@ -109,6 +156,10 @@ function frame(now: number) {
       }
     }
     e.onProgress?.(p);
+  }
+
+  if (nextActive === null && targetY <= 0 && firstId !== null) {
+    nextActive = firstId;
   }
 
   if (nextActive !== activeId) {
@@ -126,13 +177,22 @@ function wake() {
   rafId = requestAnimationFrame(frame);
 }
 
+function onResize() {
+  measurePinH();
+  wake();
+}
+
 function start() {
   if (listening) return;
   listening = true;
   smoothY = lastTargetY = window.scrollY;
   reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  measurePinH();
   window.addEventListener("scroll", wake, { passive: true });
-  window.addEventListener("resize", wake);
+  window.addEventListener("resize", onResize);
+  window.addEventListener("wheel", cancelProgrammatic, { passive: true });
+  window.addEventListener("touchstart", cancelProgrammatic, { passive: true });
+  window.addEventListener("keydown", cancelProgrammatic, { passive: true });
 }
 
 function stop() {
@@ -140,13 +200,22 @@ function stop() {
   rafId = 0;
   listening = false;
   window.removeEventListener("scroll", wake);
-  window.removeEventListener("resize", wake);
+  window.removeEventListener("resize", onResize);
+  window.removeEventListener("wheel", cancelProgrammatic);
+  window.removeEventListener("touchstart", cancelProgrammatic);
+  window.removeEventListener("keydown", cancelProgrammatic);
 }
 
 export function registerScene(config: SceneConfig) {
-  const entry: Entry = { ...config, lastP: -1, lastOn: null };
+  const entry: Entry = {
+    ...config,
+    lastP: -1,
+    lastOn: null,
+    lastActive: null,
+  };
   entries.add(entry);
   start();
+  measurePinH();
   wake();
   return () => {
     entries.delete(entry);
@@ -154,7 +223,7 @@ export function registerScene(config: SceneConfig) {
   };
 }
 
-/** Subscribe to the id of the scene currently under the middle of the viewport. */
+/** Subscribe to the id of the scene currently pinned on the viewport. */
 export function onActiveScene(cb: (id: string | null) => void) {
   activeListeners.add(cb);
   cb(activeId);
@@ -165,12 +234,16 @@ export function onActiveScene(cb: (id: string | null) => void) {
 
 /** Smooth-scroll to a point (0..1) inside a scene's pinned range. */
 export function scrollToScene(id: string, at = 0) {
+  const vh = cachedPinH || window.innerHeight;
   for (const e of entries) {
     if (e.id !== id) continue;
     const rect = e.el.getBoundingClientRect();
-    const span = Math.max(0, rect.height - window.innerHeight);
+    const tailPx = e.tail !== false ? vh : 0;
+    const span = Math.max(0, rect.height - vh - tailPx);
+    const dest = Math.max(0, window.scrollY + rect.top + span * at);
+    programmaticTarget = reducedMotion ? null : dest;
     window.scrollTo({
-      top: window.scrollY + rect.top + span * at,
+      top: dest,
       behavior: reducedMotion ? "auto" : "smooth",
     });
     return;

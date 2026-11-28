@@ -24,18 +24,18 @@ const CLASSES: ClassId[] = [
 const RANK = [6, 4, 2, 0, 1, 3, 5, 7];
 
 const VARS: Record<string, Range> = {
-  lamp: [0.02, 0.3],
-  head: [0.42, 0.6],
+  lamp: [0.01, 0.22],
+  head: [0.28, 0.44],
 };
 for (let r = 0; r < 8; r++) {
-  VARS[`f${r}`] = [0.05 + r * 0.045, 0.2 + r * 0.045];
+  VARS[`f${r}`] = [0.04 + r * 0.035, 0.16 + r * 0.035];
 }
 
 export function PathsScene() {
   const t = useCopy(PATHS_COPY);
 
   return (
-    <Scene id="paths" length={240} vars={VARS}>
+    <Scene id="paths" length={560} fadeIn={0.035} fadeOut={0.035} vars={VARS}>
       <div className={styles.stage}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

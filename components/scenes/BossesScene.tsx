@@ -11,8 +11,8 @@ const ART = "/game/art";
 /* ------------------------------------------------------------------ */
 /* Scroll layout: horde beat, one slice per boss, then "many more".    */
 /* ------------------------------------------------------------------ */
-const HORDE_END = 0.15;
-const SLICE = 0.17;
+const HORDE_END = 0.16;
+const SLICE = 0.175;
 
 interface Boss {
   id: BossId;
@@ -107,25 +107,25 @@ const BOSSES: Boss[] = [
 ];
 
 const sliceStart = (i: number) => HORDE_END + i * SLICE;
-/** Scroll point where boss i roars (once per pass). */
-const roarAt = (i: number) => sliceStart(i) + 0.1;
+/** Scroll point where boss i roars (once per pass), right as it finishes lighting up. */
+const roarAt = (i: number) => sliceStart(i) + 0.072;
 
 const VARS: Record<string, Range> = {
   march: [0, HORDE_END + 0.02],
-  lIn: [0.03, 0.07],
-  hOut: [0.115, HORDE_END],
+  lIn: [0.025, 0.06],
+  hOut: [0.125, HORDE_END],
 };
 BOSSES.forEach((_, i) => {
   const s = sliceStart(i);
-  VARS[`i${i}`] = [s, s + 0.03]; // layer in
-  VARS[`b${i}`] = [s + 0.035, s + 0.09]; // silhouette -> full colour
-  VARS[`t${i}`] = [s + 0.05, s + 0.085]; // name + line
-  VARS[`o${i}`] = [s + 0.14, s + SLICE];
+  VARS[`i${i}`] = [s, s + 0.028]; // layer in
+  VARS[`b${i}`] = [s + 0.025, s + 0.07]; // silhouette -> full colour
+  VARS[`t${i}`] = [s + 0.035, s + 0.07]; // name + line
+  VARS[`o${i}`] = [s + 0.148, s + SLICE];
 });
 const MORE_START = sliceStart(BOSSES.length);
-VARS.more = [MORE_START + 0.01, MORE_START + 0.05];
+VARS.more = [MORE_START + 0.008, MORE_START + 0.04];
 // The dark breaks into dawn and ends on solid cream, the Download scene's first frame.
-VARS.dawn = [0.9, 1];
+VARS.dawn = [0.92, 1];
 
 /* ------------------------------------------------------------------ */
 /* The horde                                                           */
@@ -348,8 +348,9 @@ export function BossesScene() {
   return (
     <Scene
       id="bosses"
-      length={600}
+      length={1380}
       vars={VARS}
+      fadeIn={0.025}
       fadeOut={0}
       onProgress={onProgress}
     >

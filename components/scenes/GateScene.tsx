@@ -82,17 +82,18 @@ export function GateScene() {
   return (
     <Scene
       id="gate"
-      length={260}
+      length={440}
       fadeIn={0}
+      fadeOut={0.03}
       vars={{
-        push: [0.03, 0.97],
-        cue: [0, 0.08],
-        titleOut: [0.14, 0.4],
-        dark: [0.48, 0.9],
-        black: [0.76, 0.94],
+        push: [0.04, 0.98],
+        cue: [0, 0.12],
+        titleOut: [0.22, 0.52],
+        dark: [0.55, 0.94],
+        black: [0.84, 0.98],
       }}
       onProgress={(p) => {
-        const gone = p > 0.4;
+        const gone = p > 0.52;
         setTitleGone((prev) => (prev === gone ? prev : gone));
       }}
     >
@@ -204,7 +205,7 @@ export function GateScene() {
               <button
                 type="button"
                 className={`${s.btn} ${s.btnGhost} font-display`}
-                onClick={() => scrollToScene("game", 0.04)}
+                onClick={() => scrollToScene("game", 0.05)}
               >
                 {t.enter} <span aria-hidden="true">↓</span>
               </button>

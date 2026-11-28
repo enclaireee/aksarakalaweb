@@ -92,19 +92,20 @@ export function DownloadScene({ release }: { release: ReleaseInfo }) {
   return (
     <Scene
       id="download"
-      length={200}
+      length={320}
+      tail={false}
       // ponytail: a near-zero fade-in keeps the pin invisible while it slides in over
-      // the Bosses scene (see #download in globals.css), then shows it the moment it pins.
+      // the Bosses scene (see .scene + .scene in globals.css), then shows it the moment it pins.
       fadeIn={0.001}
       fadeOut={0}
       vars={{
-        wash: [0, 0.25],
-        reveal: [0, 0.3],
-        settle: [0, 0.85],
-        logo: [0.02, 0.2],
-        line: [0.15, 0.32],
-        cta: [0.25, 0.48],
-        foot: [0.4, 0.6],
+        wash: [0, 0.22],
+        reveal: [0, 0.28],
+        settle: [0, 0.75],
+        logo: [0.02, 0.18],
+        line: [0.12, 0.28],
+        cta: [0.18, 0.38],
+        foot: [0.3, 0.5],
       }}
     >
       <div className={s.root}>

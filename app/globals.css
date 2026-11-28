@@ -159,11 +159,23 @@ body {
 /* ---------------------------------------------------------------
    Scroll scenes (see lib/scroll-engine.ts and components/Scene.tsx)
    --------------------------------------------------------------- */
+main {
+  background-color: #090612;
+}
+
 .scene {
   position: relative;
   background: #090612;
+  pointer-events: none;
+  height: calc(var(--scene-len, 300) * 1vh);
+  height: calc(var(--scene-len, 300) * 1svh);
   --p: 0;
   --fade: 0;
+}
+
+.scene[data-tail="true"] {
+  height: calc((var(--scene-len, 300) + 100) * 1vh);
+  height: calc((var(--scene-len, 300) + 100) * 1svh);
 }
 
 .scene-pin {
@@ -176,12 +188,17 @@ body {
   opacity: var(--fade);
 }
 
-/* Bosses ends on solid cream and Download opens on it: overlap them by one
-   screen so Download pins the instant Bosses finishes, with no dead scroll between. */
-/* Its own dark fill would otherwise paint over Bosses' last screen. */
-.scene#download {
-  margin-top: -100vh;
-  margin-top: -100svh;
+.scene[data-active="true"] .scene-pin {
+  pointer-events: auto;
+}
+
+/* Each subsequent scene overlaps the previous scene's 100svh pin + 100svh tail
+   cushion so it pins at the exact scroll point the previous scene hits p = 1,
+   eliminating dead black scroll between scenes while keeping the outgoing stage
+   pinned underneath until smoothY finishes catching up. */
+.scene + .scene {
+  margin-top: -200vh;
+  margin-top: -200svh;
   background: none;
 }
 

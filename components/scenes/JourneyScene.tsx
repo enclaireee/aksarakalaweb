@@ -35,15 +35,15 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 /** Scroll choreography, derived from where the hero crosses each region border. */
 const SCENE_VARS: Record<string, Range> = (() => {
   const v: Record<string, Range> = {
-    openOut: [0.045, 0.08],
-    dark: [0.9, 1],
+    openOut: [0.075, 0.105],
+    dark: [0.91, 0.99],
   };
   REGION_P.forEach((p, i) => {
     const n = i + 1;
     const next = REGION_P[i + 1];
     // Sky starts turning as the next region slides in from the right.
-    v[`s${n}`] = i === 0 ? [0.015, 0.09] : [r3(p - 0.08), r3(p + 0.02)];
-    v[`t${n}In`] = i === 0 ? [0.085, 0.125] : [r3(p - 0.01), r3(p + 0.035)];
+    v[`s${n}`] = i === 0 ? [0.04, 0.11] : [r3(p - 0.08), r3(p + 0.02)];
+    v[`t${n}In`] = i === 0 ? [0.108, 0.145] : [r3(p - 0.01), r3(p + 0.035)];
     v[`t${n}Out`] =
       next === undefined ? [0.94, 0.98] : [r3(next - 0.075), r3(next - 0.035)];
   });
@@ -264,9 +264,10 @@ export function JourneyScene() {
   return (
     <Scene
       id="journey"
-      length={560}
+      length={1380}
       vars={SCENE_VARS}
-      fadeOut={0.05}
+      fadeIn={0.025}
+      fadeOut={0.03}
       onProgress={(p) => cullRef.current(p)}
     >
       <div ref={stageRef} className={s.stage}>

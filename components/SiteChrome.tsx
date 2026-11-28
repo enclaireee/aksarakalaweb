@@ -230,11 +230,19 @@ export function SiteChrome({ release }: { release: ReleaseInfo }) {
       >
         {SCENES.map((scene) => {
           const on = active === scene.id;
+          const landingAt =
+            scene.id === "gate"
+              ? 0
+              : scene.id === "paths"
+                ? 0.46
+                : scene.id === "download"
+                  ? 0.65
+                  : 0.06;
           return (
             <button
               key={scene.id}
               type="button"
-              onClick={() => scrollToScene(scene.id, scene.id === "gate" ? 0 : 0.12)}
+              onClick={() => scrollToScene(scene.id, landingAt)}
               aria-label={scene.label[lang]}
               aria-current={on ? "true" : undefined}
               className="group flex cursor-pointer items-center gap-2"

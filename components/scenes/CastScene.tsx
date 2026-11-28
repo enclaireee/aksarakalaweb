@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Scene, useCopy } from "@/components/Scene";
+import { type CSSProperties, type ReactNode } from "react";
+import { Scene, useCopy, usePacedStep } from "@/components/Scene";
 import { openDownloadDialog } from "@/lib/site";
 import { castCopy } from "@/lib/copy/cast";
 import { GLYPH_STROKES, type GlyphStroke } from "@/lib/glyph-strokes";
@@ -13,16 +13,16 @@ const HERO = `${ART}/hero_mage.png`;
 
 /** Scroll ranges (fractions of the pinned scene) exposed as CSS variables. */
 const VARS = {
-  adv: [0.02, 0.165], // enemies charge in
-  creep: [0.165, 0.47], // ...and barely move while time is slowed
-  slow: [0.165, 0.215],
-  slowOut: [0.455, 0.475],
-  gIn: [0.27, 0.29],
-  draw: [0.29, 0.45], // Ka is written
-  adv2: [0.485, 0.545], // the survivors lunge
-  slow2In: [0.54, 0.555],
-  slow2Out: [0.635, 0.65],
-  draw2: [0.56, 0.635], // Ca is written, faster
+  adv: [0.02, 0.14], // enemies charge in
+  creep: [0.14, 0.44], // ...and barely move while time is slowed
+  slow: [0.14, 0.19],
+  slowOut: [0.43, 0.45],
+  gIn: [0.22, 0.25],
+  draw: [0.25, 0.43], // Ka is written
+  adv2: [0.48, 0.555], // the survivors lunge
+  slow2In: [0.55, 0.575],
+  slow2Out: [0.72, 0.74],
+  draw2: [0.575, 0.72], // Ca is written
 } as const;
 
 /**
@@ -30,7 +30,8 @@ const VARS = {
  * 0 charge · 1 time slows · 2 writing Ka · 3 release (Bolt) · 4 slow again,
  * writing Ca · 5 release (Burst) · 6 aftermath + call to action
  */
-const CUTS = [0.165, 0.28, 0.47, 0.545, 0.645, 0.72];
+const CUTS = [0.14, 0.24, 0.44, 0.555, 0.73, 0.84] as const;
+const DWELL_MS = [120, 220, 320, 380, 320, 420, 300] as const;
 
 interface Enemy {
   src: string;
@@ -144,17 +145,7 @@ function GlyphSvg({ glyph }: { glyph: GlyphStroke }) {
 
 export function CastScene() {
   const t = useCopy(castCopy);
-  const [step, setStep] = useState(0);
-  const stepRef = useRef(0);
-
-  const onProgress = (p: number) => {
-    let next = 0;
-    for (const cut of CUTS) if (p >= cut) next++;
-    if (next !== stepRef.current) {
-      stepRef.current = next;
-      setStep(next);
-    }
-  };
+  const [step, onProgress] = usePacedStep(CUTS, DWELL_MS);
 
   const slowed = step === 1 || step === 2 || step === 4;
   const bolted = step >= 3;
@@ -175,7 +166,14 @@ export function CastScene() {
   const heroKey = step === 6 ? 0 : step === 2 ? 1 : step;
 
   return (
-    <Scene id="cast" length={480} vars={VARS} fadeOut={0.05} onProgress={onProgress}>
+    <Scene
+      id="cast"
+      length={1160}
+      vars={VARS}
+      fadeIn={0.03}
+      fadeOut={0.03}
+      onProgress={onProgress}
+    >
       <div className={`${s.stage} ${slowed ? s.slowed : ""}`}>
         <div className={`${s.shakeBox} ${burst ? s.shaking : ""}`}>
           {/* ---------- night forest ---------- */}

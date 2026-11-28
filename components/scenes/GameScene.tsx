@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Scene, useCopy } from "@/components/Scene";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Scene, useCopy, usePacedStep } from "@/components/Scene";
 import type { Range } from "@/lib/scroll-engine";
 import { gameCopy } from "@/lib/copy/game";
 import { PxSprite } from "./cast/PxSprite";
@@ -21,9 +21,9 @@ const HERO = `${ART}/hero_warrior.png`;
 const FACELESS = `${ART}/enemies/faceless.png`;
 
 const VARS: Record<string, Range> = {
-  enter: [0.02, 0.22], // the hero walks into the clearing
-  app: [0.16, 0.31], // enemies close in
-  zoom: [0.17, 0.31], // the camera leans in for the fight
+  enter: [0.02, 0.16], // the hero walks into the clearing
+  app: [0.14, 0.28], // enemies close in
+  zoom: [0.15, 0.28], // the camera leans in for the fight
 };
 
 /** Light pools in world pixels: x, y, radius, kind. Warm = lamp, cool = spirit. */
@@ -55,7 +55,8 @@ const MISTS = [
  * Steps, entered when --p crosses each cut:
  * 0 arrival · 1 enemies come · 2-4 the combo · 5 wind-up · 6 dodge (perfect) · 7 counter
  */
-const CUTS = [0.17, 0.31, 0.39, 0.47, 0.58, 0.66, 0.75];
+const CUTS = [0.16, 0.29, 0.4, 0.51, 0.63, 0.74, 0.85] as const;
+const DWELL_MS = [120, 200, 260, 260, 380, 300, 420, 320] as const;
 
 type Pose = { row: number; start?: number; frames: number; fps: number; once?: boolean };
 // hero_warrior.png: row 1 side idle, 4 side walk, 6-8 the side combo, 9 dodge.
@@ -153,10 +154,11 @@ function caption(step: number) {
 
 export function GameScene() {
   const t = useCopy(gameCopy);
-  const [step, setStep] = useState(0);
-  const stepRef = useRef(0);
+  const [step, paceStep] = usePacedStep(CUTS, DWELL_MS);
   const stageRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(idleTimer.current), []);
 
   const onProgress = (p: number) => {
     // Scrolling is the hero's WASD: walk while the page moves, idle when it
@@ -169,13 +171,7 @@ export function GameScene() {
         if (stageRef.current) stageRef.current.dataset.moving = "false";
       }, 140);
     }
-
-    let next = 0;
-    for (const cut of CUTS) if (p >= cut) next++;
-    if (next !== stepRef.current) {
-      stepRef.current = next;
-      setStep(next);
-    }
+    paceStep(p);
   };
 
   const hx = step === 6 ? -64 : -30;
@@ -188,7 +184,14 @@ export function GameScene() {
   );
 
   return (
-    <Scene id="game" length={360} vars={VARS} onProgress={onProgress}>
+    <Scene
+      id="game"
+      length={960}
+      fadeIn={0.03}
+      fadeOut={0.03}
+      vars={VARS}
+      onProgress={onProgress}
+    >
       <div
         ref={stageRef}
         className={`${s.stage} ${step === 6 ? s.slow : ""}`}

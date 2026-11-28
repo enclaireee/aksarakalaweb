@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { registerScene, type Range } from "@/lib/scroll-engine";
 import { useLanguage, type Lang } from "@/components/LanguageProvider";
 
@@ -9,6 +16,8 @@ interface SceneProps {
   id: string;
   /** Total scroll length in viewport heights (100 = no pin, 300 = 2 screens of pinned scroll). */
   length?: number;
+  /** Keep an extra 100svh sticky hold cushion for the next overlapped scene (set false on the last scene). */
+  tail?: boolean;
   /** Named sub-ranges of --p exposed as CSS variables, e.g. { title: [0.1, 0.3] } -> --title. */
   vars?: Record<string, Range>;
   /** Fraction of the scene used to fade in from / out to black. 0 disables. */
@@ -27,6 +36,7 @@ interface SceneProps {
 export function Scene({
   id,
   length = 300,
+  tail = true,
   vars,
   fadeIn,
   fadeOut,
@@ -35,6 +45,7 @@ export function Scene({
   children,
 }: SceneProps) {
   const ref = useRef<HTMLElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
   const onProgressRef = useRef(onProgress);
   useEffect(() => {
     onProgressRef.current = onProgress;
@@ -49,25 +60,120 @@ export function Scene({
     return registerScene({
       id,
       el,
+      pin: pinRef.current,
+      tail,
       vars: JSON.parse(varsKey),
       fadeIn,
       fadeOut,
       onProgress: (p) => onProgressRef.current?.(p),
     });
-  }, [id, varsKey, fadeIn, fadeOut]);
+  }, [id, tail, varsKey, fadeIn, fadeOut]);
 
   return (
     <section
       ref={ref}
       id={id}
       data-scene={id}
+      data-tail={tail ? "true" : "false"}
       data-on="false"
+      data-active={fadeIn === 0 ? "true" : "false"}
       className="scene"
-      style={{ height: `${length}vh` }}
+      style={{ "--scene-len": length } as CSSProperties}
     >
-      <div className={`scene-pin ${className}`}>{children}</div>
+      <div ref={pinRef} className={`scene-pin ${className}`}>
+        {children}
+      </div>
     </section>
   );
+}
+
+/**
+ * Pace discrete forward step transitions so a fast scroll flick plays each beat
+ * cleanly instead of unmounting one-shot animations mid-frame, while still
+ * snapping immediately when scrolling backward or under reduced motion.
+ */
+export function usePacedStep(
+  cuts: readonly number[],
+  dwellMs: readonly number[]
+): [number, (p: number) => void] {
+  const [step, setStep] = useState(0);
+  const shownRef = useRef(0);
+  const desiredRef = useRef(0);
+  const enteredAtRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const reducedRef = useRef(false);
+
+  useEffect(() => {
+    reducedRef.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    return () => {
+      if (timerRef.current !== undefined) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const advance = useCallback(
+    function tick() {
+      timerRef.current = undefined;
+      const cur = shownRef.current;
+      const want = desiredRef.current;
+      if (want <= cur) return;
+      const next = cur + 1;
+      shownRef.current = next;
+      enteredAtRef.current = performance.now();
+      setStep(next);
+      if (want > next) {
+        const wait = dwellMs[next] ?? 260;
+        timerRef.current = setTimeout(tick, wait);
+      }
+    },
+    [dwellMs]
+  );
+
+  const onProgress = useCallback(
+    (p: number) => {
+      let desired = 0;
+      for (const c of cuts) if (p >= c) desired++;
+      desiredRef.current = desired;
+      const cur = shownRef.current;
+
+      // Backward scroll, scene exit/reset, or reduced motion: sync immediately.
+      if (reducedRef.current || p <= 0.005 || p >= 0.985 || desired < cur) {
+        if (timerRef.current !== undefined) {
+          clearTimeout(timerRef.current);
+          timerRef.current = undefined;
+        }
+        if (cur !== desired) {
+          shownRef.current = desired;
+          enteredAtRef.current = performance.now();
+          setStep(desired);
+        }
+        return;
+      }
+
+      if (desired === cur) {
+        if (timerRef.current !== undefined) {
+          clearTimeout(timerRef.current);
+          timerRef.current = undefined;
+        }
+        return;
+      }
+
+      // Forward transition: wait out any remaining dwell on the active step.
+      if (timerRef.current !== undefined) return;
+      const minDwell = dwellMs[cur] ?? 260;
+      const elapsed = performance.now() - enteredAtRef.current;
+      const remaining = minDwell - elapsed;
+      if (remaining <= 8) {
+        advance();
+      } else {
+        timerRef.current = setTimeout(advance, remaining);
+      }
+    },
+    [cuts, dwellMs, advance]
+  );
+
+  return [step, onProgress];
 }
 
 interface SpriteProps {
