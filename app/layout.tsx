@@ -33,8 +33,8 @@ export default function RootLayout({
         <link
           rel="preload"
           as="font"
-          type="font/ttf"
-          href="/fonts/Jersey10-Regular.ttf"
+          type="font/woff2"
+          href="/fonts/Jersey10-Regular.woff2"
           crossOrigin="anonymous"
         />
       </head>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
+import { preloadImages } from "@/lib/scroll-engine";
 import { Scene, Sprite, useCopy } from "@/components/Scene";
 import type { Range } from "@/lib/scroll-engine";
 import { BOSSES_COPY, type BossCopy, type BossId } from "@/lib/copy/bosses";
@@ -229,11 +230,14 @@ function BossReveal({
   boss,
   index,
   roaring,
+  current,
   onRoarEnd,
 }: {
   boss: Boss;
   index: number;
   roaring: boolean;
+  /** The boss on stage now; its neighbours are only mounted for the hand-off. */
+  current: boolean;
   onRoarEnd: () => void;
 }) {
   const t: BossCopy = useCopy(BOSSES_COPY).bosses[boss.id];
@@ -256,6 +260,7 @@ function BossReveal({
       className={`${styles.reveal} ${
         boss.side === "right" ? styles.right : ""
       } ${roaring ? styles.roaring : ""}`}
+      data-current={current ? "true" : "false"}
       style={style}
     >
       <div className={styles.glow} />
@@ -314,6 +319,14 @@ const MOTES = Array.from({ length: 16 }, (_, i) => ({
   delay: -((i * 13) % 17),
 }));
 
+/** Every image a boss reveal uses, fetched as soon as the scene is near. */
+const BOSS_ART = BOSSES.flatMap((boss) => [
+  `${ART}/telegraph/motif_${boss.motif}.png`,
+  `${ART}/enemies/${boss.id}.png`,
+  `${ART}/enemies/${boss.id}_moves.png`,
+  ...boss.skyline.map(([src]) => `${ART}/${src}`),
+]);
+
 export function BossesScene() {
   const t = useCopy(BOSSES_COPY);
   // 0 = horde, 1..n = boss slices. Only neighbours of the current act are mounted.
@@ -355,6 +368,11 @@ export function BossesScene() {
       fadeIn={0.025}
       fadeOut={0}
       onProgress={onProgress}
+      onVisibility={(on) => {
+        // Boss reveals mount one act at a time, so their art would otherwise
+        // only start downloading as each boss walks on.
+        if (on) preloadImages(BOSS_ART);
+      }}
     >
       <div className={styles.stage}>
         {act <= 1 ? <Horde line={t.horde} /> : null}
@@ -366,6 +384,7 @@ export function BossesScene() {
               boss={boss}
               index={i}
               roaring={roar === i}
+              current={act === i + 1}
               onRoarEnd={() => setRoar((r) => (r === i ? -1 : r))}
             />
           ) : null

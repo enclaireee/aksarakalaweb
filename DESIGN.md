@@ -34,7 +34,7 @@ Twilight indigo-to-amber, crisp pixel art, glowing cyan Aksara runes. Art is aut
 |---|---|
 | Display | Jersey 10 / Jersey 15 (`public/fonts`) |
 | Pixel labels | Tiny5 |
-| Aksara glyphs | Noto Sans Sundanese, Noto Sans Javanese |
+| Aksara glyphs | Noto Sans Sundanese |
 | Body/UI | Plus Jakarta Sans (`next/font/google`, `--font-sans`) |
 
 ### Pixel and motion rules

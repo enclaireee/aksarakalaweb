@@ -9,7 +9,7 @@ import s from "./game.module.css";
 
 /*
  * The game, played by scrolling. A pinned "game screen" over a real area
- * rendered from the Godot project (public/assets/pixel/world_leuweung.png,
+ * rendered from the Godot project (public/assets/pixel/world_leuweung.webp,
  * 480px tall, the road through the middle): the hero walks into a moonlit
  * clearing, is ambushed, and the fight plays out one beat per scroll step.
  * (Walking the world is Journey's job; this scene is the fight.) Positions are source pixels (--u) from the
@@ -28,7 +28,7 @@ const VARS: Record<string, Range> = {
 
 /** Light pools in world pixels: x, y, radius, kind. Warm = lamp, cool = spirit. */
 type Light = [number, number, number, "warm" | "cool"];
-// The clearing (see public/assets/pixel/leuweung_clearing.png): stone lanterns
+// The clearing (see public/assets/pixel/leuweung_clearing.webp): stone lanterns
 // and the shrine's spirit light.
 const FOREST_LIGHTS: Light[] = [
   [1124, 190, 20, "warm"], [1176, 190, 20, "warm"], [1000, 286, 22, "warm"],
@@ -152,24 +152,39 @@ function caption(step: number) {
   return step === 5 ? "dodge" : "perfect";
 }
 
+/** How long after the last scroll frame the hero drops back to idle. */
+const IDLE_MS = 140;
+
 export function GameScene() {
   const t = useCopy(gameCopy);
   const [step, paceStep] = usePacedStep(CUTS, DWELL_MS);
   const stageRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastMoveAt = useRef(0);
 
   useEffect(() => () => clearTimeout(idleTimer.current), []);
 
   const onProgress = (p: number) => {
     // Scrolling is the hero's WASD: walk while the page moves, idle when it
     // stops. A data attribute, so the walk cycle never re-renders React.
+    // This runs every frame while scrolling, so only stamp the time here and
+    // keep a single timer alive instead of re-creating one per frame.
     const el = stageRef.current;
     if (el) {
+      lastMoveAt.current = performance.now();
       if (el.dataset.moving !== "true") el.dataset.moving = "true";
-      clearTimeout(idleTimer.current);
-      idleTimer.current = setTimeout(() => {
-        if (stageRef.current) stageRef.current.dataset.moving = "false";
-      }, 140);
+      if (idleTimer.current === undefined) {
+        const settle = () => {
+          const idleFor = performance.now() - lastMoveAt.current;
+          if (idleFor < IDLE_MS) {
+            idleTimer.current = setTimeout(settle, IDLE_MS - idleFor);
+            return;
+          }
+          idleTimer.current = undefined;
+          if (stageRef.current) stageRef.current.dataset.moving = "false";
+        };
+        idleTimer.current = setTimeout(settle, IDLE_MS);
+      }
     }
     paceStep(p);
   };
@@ -206,7 +221,6 @@ export function GameScene() {
               className={`${s.fill} pixelated`}
               src="/assets/pixel/world_leuweung.webp"
               alt=""
-              loading="lazy"
               decoding="async"
               draggable={false}
             />
@@ -216,7 +230,6 @@ export function GameScene() {
               className={`${s.clearing} pixelated`}
               src="/assets/pixel/leuweung_clearing.webp"
               alt=""
-              loading="lazy"
               decoding="async"
               draggable={false}
             />

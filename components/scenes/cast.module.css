@@ -55,8 +55,12 @@
 }
 
 .world {
-  /* time slows: only the world drains, not the hero or spells */
+  /* time slows: only the world drains, not the hero or spells.
+     --sl changes every scroll frame; will-change keeps the world on its own
+     layer so the filter is re-applied by the compositor instead of the whole
+     backdrop being repainted each frame. */
   filter: saturate(calc(1 - var(--sl) * 0.78));
+  will-change: filter;
 }
 
 .shaking {

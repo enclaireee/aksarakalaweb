@@ -31,6 +31,10 @@ export interface SceneConfig {
 }
 
 interface Entry extends SceneConfig {
+  /* Scratch values from the read phase, kept on the entry so a frame allocates nothing. */
+  nextP: number;
+  nextOn: boolean;
+  nextCentred: boolean;
   lastP: number;
   lastFade: string;
   lastVars: Record<string, string>;
@@ -73,6 +77,52 @@ function measurePinH() {
   cachedPinH = window.innerHeight;
 }
 
+/*
+ * Asset warm-up. Off-screen scenes use content-visibility: hidden, and the
+ * browser neither fetches lazy <img>s nor CSS background images inside such a
+ * subtree, so without this a scene's art would only start downloading about a
+ * screen before it is shown.
+ */
+const warmedUrls = new Set<string>();
+const URL_RE = /url\(\s*['"]?([^'")]+)['"]?\s*\)/g;
+
+/** Fetch and decode images ahead of time (deduplicated, safe to call often). */
+export function preloadImages(urls: Iterable<string>) {
+  for (const url of urls) {
+    if (!url || warmedUrls.has(url)) continue;
+    warmedUrls.add(url);
+    const img = new Image();
+    img.decoding = "async";
+    // Ahead-of-time art must never compete with what is on screen right now.
+    img.fetchPriority = "low";
+    img.src = url;
+    img.decode?.().catch(() => {});
+  }
+}
+
+function nextScene(el: HTMLElement): HTMLElement | null {
+  let n = el.nextElementSibling;
+  while (n && !(n instanceof HTMLElement && n.classList.contains("scene"))) {
+    n = n.nextElementSibling;
+  }
+  return n as HTMLElement | null;
+}
+
+function warmScene(el: HTMLElement | null) {
+  if (!el || el.dataset.warm) return;
+  el.dataset.warm = "";
+  el.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
+    img.fetchPriority = "low";
+    img.loading = "eager";
+  });
+  const urls: string[] = [];
+  el.querySelectorAll<HTMLElement>('[style*="url("]').forEach((node) => {
+    const style = node.getAttribute("style") ?? "";
+    for (const m of style.matchAll(URL_RE)) urls.push(m[1]);
+  });
+  preloadImages(urls);
+}
+
 function cancelProgrammatic() {
   programmaticTarget = null;
 }
@@ -111,7 +161,6 @@ function frame(now: number) {
   const lag = targetY - smoothY;
 
   // Read phase
-  const measured: Array<[Entry, number, boolean, boolean, string]> = [];
   let idx = 0;
   let firstId: string | null = null;
   for (const e of entries) {
@@ -124,18 +173,27 @@ function frame(now: number) {
     const p = clamp01(-top / span);
     // Visibility follows the real position: the pin is on screen there, not at the smoothed one.
     const on = rect.top < vh * 1.25 && rect.bottom > -vh * 0.25;
-    const centred = top <= 0 && -top <= span;
-    measured.push([e, p, on, centred, e.id]);
+    e.nextP = p;
+    e.nextOn = on;
+    e.nextCentred = top <= 0 && -top <= span;
     idx++;
   }
 
   // Write phase
   let nextActive: string | null = null;
-  for (const [e, p, on, centred] of measured) {
-    if (centred) nextActive = e.id;
+  for (const e of entries) {
+    const p = e.nextP;
+    const on = e.nextOn;
+    if (e.nextCentred) nextActive = e.id;
     if (on !== e.lastOn) {
       e.lastOn = on;
       e.el.dataset.on = on ? "true" : "false";
+      if (on) {
+        // The scene's own lazy art can now load; start the next scene's too, so
+        // it is decoded before its pin slides in instead of popping in late.
+        warmScene(e.el);
+        warmScene(nextScene(e.el));
+      }
       e.onVisibility?.(on);
     }
     const fi = e.fadeIn ?? 0.04;
@@ -222,6 +280,9 @@ function stop() {
 export function registerScene(config: SceneConfig) {
   const entry: Entry = {
     ...config,
+    nextP: 0,
+    nextOn: false,
+    nextCentred: false,
     lastP: -1,
     lastFade: "",
     lastVars: {},

@@ -237,6 +237,13 @@
   animation: motifDrift 26s linear infinite;
 }
 
+/* Only the boss on stage drifts; the neighbours mounted for the hand-off hold
+   still and drop their own compositor layer (each is a full-screen texture). */
+.reveal[data-current="false"] .motif::before {
+  will-change: auto;
+  animation-play-state: paused;
+}
+
 @keyframes motifDrift {
   from {
     transform: translate3d(0, 0, 0);
