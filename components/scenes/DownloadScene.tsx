@@ -41,6 +41,8 @@ function Layer({ name, className }: { name: string; className: string }) {
     <img
       src={`${ART}intro/${name}.png`}
       alt=""
+      loading="lazy"
+      decoding="async"
       draggable={false}
       className={`pixelated ${s.layer} ${className}`}
     />

@@ -87,6 +87,7 @@ function Prop({ item }: { item: Item }) {
       alt=""
       aria-hidden="true"
       draggable={false}
+      loading="lazy"
       decoding="async"
       data-x={item.x}
       data-w={item.w}
@@ -212,6 +213,7 @@ export function JourneyScene() {
   const t = useCopy(journeyCopy);
   const stageRef = useRef<HTMLDivElement>(null);
   const cullRef = useRef<(p: number) => void>(() => {});
+  const onVisRef = useRef<(on: boolean) => void>(() => {});
 
   // The layers are up to 20 screens wide; hide everything off screen so the GPU
   // only rasters (and animates) the strip you can see.
@@ -232,15 +234,28 @@ export function JourneyScene() {
     );
     let left = 0;
     let right = 0;
+    let measured = false;
     let lastP = 0;
+    let lastCulledP = -1;
     const measure = () => {
-      const u = stage.clientHeight / 270;
+      // While the scene has content-visibility: hidden, clientHeight is 0.
+      const h = stage.clientHeight;
+      if (h <= 0) return false;
+      const u = h / 270;
       const hx = layers[0]?.el.offsetLeft ?? 0;
       left = hx / u + CULL_PAD;
       right = (stage.clientWidth - hx) / u + CULL_PAD;
+      measured = true;
+      return true;
     };
-    const cull = (p: number) => {
+    const cull = (p: number, force = false) => {
       lastP = p;
+      if (!measured && !measure()) return;
+      // Only re-scan the ~550 boxes once the camera has moved >= 16u (well inside CULL_PAD).
+      if (!force && lastCulledP >= 0 && Math.abs(p - lastCulledP) * TRAVEL < 16) {
+        return;
+      }
+      lastCulledP = p;
       for (const layer of layers) {
         const cam = p * layer.travel;
         for (const b of layer.boxes) {
@@ -252,11 +267,15 @@ export function JourneyScene() {
       }
     };
     const onResize = () => {
-      measure();
-      cull(lastP);
+      if (measure()) cull(lastP, true);
     };
     measure();
     cullRef.current = cull;
+    onVisRef.current = (on: boolean) => {
+      if (on && !measured && measure()) {
+        cull(lastP, true);
+      }
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -269,6 +288,7 @@ export function JourneyScene() {
       fadeIn={0.025}
       fadeOut={0.03}
       onProgress={(p) => cullRef.current(p)}
+      onVisibility={(on) => onVisRef.current(on)}
     >
       <div ref={stageRef} className={s.stage}>
         {/* Sky: one gradient per region, crossfaded by scroll */}
@@ -287,6 +307,8 @@ export function JourneyScene() {
               src={ECLIPSE.src}
               alt=""
               aria-hidden="true"
+              loading="lazy"
+              decoding="async"
               draggable={false}
               className={`${s.item} ${s.eclipse}`}
               style={
@@ -337,6 +359,8 @@ export function JourneyScene() {
             src="/game/art/hero_shadow.png"
             alt=""
             aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className={s.heroShadow}
           />
           <USprite

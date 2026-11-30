@@ -165,7 +165,7 @@ export function GameScene() {
     // stops. A data attribute, so the walk cycle never re-renders React.
     const el = stageRef.current;
     if (el) {
-      el.dataset.moving = "true";
+      if (el.dataset.moving !== "true") el.dataset.moving = "true";
       clearTimeout(idleTimer.current);
       idleTimer.current = setTimeout(() => {
         if (stageRef.current) stageRef.current.dataset.moving = "false";
@@ -198,17 +198,26 @@ export function GameScene() {
         data-moving="false"
       >
         <div className={s.cam}>
-        <div key={shake ? step : "still"} className={`${s.screen} ${shake ? s.shaking : ""}`}>
+        <div className={`${s.screen} ${shake ? s.shaking : ""}`}>
           {/* ---------- the world: a real area, rendered from the game ---------- */}
           <div className={`${s.world} ${s.forest}`} aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={`${s.fill} pixelated`} src="/assets/pixel/world_leuweung.png" alt="" draggable={false} />
+            <img
+              className={`${s.fill} pixelated`}
+              src="/assets/pixel/world_leuweung.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
             {/* the fight's clearing: tree walls, a shrine and its lanterns, drawn over the road */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className={`${s.clearing} pixelated`}
-              src="/assets/pixel/leuweung_clearing.png"
+              src="/assets/pixel/leuweung_clearing.webp"
               alt=""
+              loading="lazy"
+              decoding="async"
               draggable={false}
             />
           </div>
@@ -369,9 +378,23 @@ export function GameScene() {
         {/* ---------- the game's own HUD, once there is a fight ---------- */}
         <div className={s.hudBox} data-on={step >= 1} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={`${s.hud} pixelated`} src="/assets/pixel/hud_bars.png" alt="" draggable={false} />
+          <img
+            className={`${s.hud} pixelated`}
+            src="/assets/pixel/hud_bars.png"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={`${s.flasks} pixelated`} src="/assets/pixel/hud_flasks.png" alt="" draggable={false} />
+          <img
+            className={`${s.flasks} pixelated`}
+            src="/assets/pixel/hud_flasks.png"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+          />
         </div>
 
         <div className={s.banner} data-on={step === 0} aria-hidden="true">

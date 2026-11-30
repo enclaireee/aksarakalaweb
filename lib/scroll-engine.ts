@@ -26,10 +26,14 @@ export interface SceneConfig {
   fadeOut?: number;
   /** Called whenever progress changes (use for discrete state, not styling). */
   onProgress?: (p: number) => void;
+  /** Called whenever the scene enters or leaves the near-viewport window (`data-on`). */
+  onVisibility?: (on: boolean) => void;
 }
 
 interface Entry extends SceneConfig {
   lastP: number;
+  lastFade: string;
+  lastVars: Record<string, string>;
   lastOn: boolean | null;
   lastActive: boolean | null;
 }
@@ -132,6 +136,7 @@ function frame(now: number) {
     if (on !== e.lastOn) {
       e.lastOn = on;
       e.el.dataset.on = on ? "true" : "false";
+      e.onVisibility?.(on);
     }
     const fi = e.fadeIn ?? 0.04;
     const fo = e.fadeOut ?? 0.04;
@@ -148,11 +153,19 @@ function frame(now: number) {
     e.lastP = p;
     const s = e.el.style;
     s.setProperty("--p", p.toFixed(4));
-    s.setProperty("--fade", fade.toFixed(4));
+    const fadeStr = fade.toFixed(4);
+    if (fadeStr !== e.lastFade) {
+      e.lastFade = fadeStr;
+      s.setProperty("--fade", fadeStr);
+    }
     if (e.vars) {
       for (const name in e.vars) {
         const [a, b] = e.vars[name];
-        s.setProperty(`--${name}`, range(p, a, b).toFixed(4));
+        const val = range(p, a, b).toFixed(4);
+        if (val !== e.lastVars[name]) {
+          e.lastVars[name] = val;
+          s.setProperty(`--${name}`, val);
+        }
       }
     }
     e.onProgress?.(p);
@@ -210,6 +223,8 @@ export function registerScene(config: SceneConfig) {
   const entry: Entry = {
     ...config,
     lastP: -1,
+    lastFade: "",
+    lastVars: {},
     lastOn: null,
     lastActive: null,
   };

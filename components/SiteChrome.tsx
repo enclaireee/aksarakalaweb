@@ -69,9 +69,15 @@ export function SiteChrome({ release }: { release: ReleaseInfo }) {
   const toggleAudio = async () => {
     // Created on first use so the track isn't fetched for visitors who never press play.
     if (!audioRef.current) {
-      audioRef.current = new Audio("/assets/audio/title.ogg");
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.35;
+      const audio = new Audio();
+      // Prefer AAC/M4A (works across Safari, iOS, Chrome, Firefox, Edge and is smaller);
+      // fall back to Ogg Vorbis if MP4/AAC isn't supported.
+      audio.src = audio.canPlayType("audio/mp4")
+        ? "/assets/audio/title.m4a"
+        : "/assets/audio/title.ogg";
+      audio.loop = true;
+      audio.volume = 0.35;
+      audioRef.current = audio;
     }
     const audio = audioRef.current;
     if (playing) {
@@ -97,8 +103,9 @@ export function SiteChrome({ release }: { release: ReleaseInfo }) {
           type="button"
           onClick={() => scrollToScene("gate")}
           aria-label="Aksara Kala"
-          className={`pointer-events-auto cursor-pointer transition-opacity duration-500 ${
-            atGate ? "pointer-events-none opacity-0" : "opacity-90 hover:opacity-100"
+          inert={atGate}
+          className={`cursor-pointer transition-opacity duration-500 ${
+            atGate ? "pointer-events-none opacity-0" : "pointer-events-auto opacity-90 hover:opacity-100"
           }`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -133,6 +140,7 @@ export function SiteChrome({ release }: { release: ReleaseInfo }) {
             type="button"
             onClick={openDialog}
             aria-haspopup="dialog"
+            inert={atEnd}
             className={`font-pixel cursor-pointer border border-[#fce09b] px-3 py-1.5 text-xs tracking-wider transition-all duration-300 ${
               atEnd
                 ? "pointer-events-none opacity-0"

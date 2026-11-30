@@ -25,6 +25,8 @@ interface SceneProps {
   fadeOut?: number;
   /** Progress callback for discrete state changes. Keep it cheap; it runs every frame while scrolling. */
   onProgress?: (p: number) => void;
+  /** Called when the scene enters or leaves the near-viewport window (`data-on`). */
+  onVisibility?: (on: boolean) => void;
   className?: string;
   children: ReactNode;
 }
@@ -41,14 +43,17 @@ export function Scene({
   fadeIn,
   fadeOut,
   onProgress,
+  onVisibility,
   className = "",
   children,
 }: SceneProps) {
   const ref = useRef<HTMLElement | null>(null);
   const pinRef = useRef<HTMLDivElement | null>(null);
   const onProgressRef = useRef(onProgress);
+  const onVisibilityRef = useRef(onVisibility);
   useEffect(() => {
     onProgressRef.current = onProgress;
+    onVisibilityRef.current = onVisibility;
   });
 
   // vars are static per scene; serialise so a fresh object literal doesn't re-register.
@@ -66,6 +71,7 @@ export function Scene({
       fadeIn,
       fadeOut,
       onProgress: (p) => onProgressRef.current?.(p),
+      onVisibility: (on) => onVisibilityRef.current?.(on),
     });
   }, [id, tail, varsKey, fadeIn, fadeOut]);
 

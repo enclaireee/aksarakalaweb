@@ -40,9 +40,12 @@ const GLYPHS = [
 export function GateScene() {
   const t = useCopy(gateCopy);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const isOnRef = useRef(true);
+  const cancelParallaxRef = useRef<(() => void) | null>(null);
   const [titleGone, setTitleGone] = useState(false);
 
   // Mouse parallax: write --mx / --my straight to the DOM, never through React state.
+  // Paused whenever the Gate scene is off-screen so it doesn't spin a rAF loop on other scenes.
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -56,6 +59,10 @@ export function GateScene() {
     let cy = 0;
 
     const tick = () => {
+      if (!isOnRef.current) {
+        raf = 0;
+        return;
+      }
       cx += (tx - cx) * 0.08;
       cy += (ty - cy) * 0.08;
       el.style.setProperty("--mx", cx.toFixed(4));
@@ -67,13 +74,22 @@ export function GateScene() {
     };
 
     const onMove = (e: MouseEvent) => {
+      if (!isOnRef.current) return;
       tx = (e.clientX / window.innerWidth - 0.5) * 2;
       ty = (e.clientY / window.innerHeight - 0.5) * 2;
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
+    cancelParallaxRef.current = () => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
     window.addEventListener("mousemove", onMove, { passive: true });
     return () => {
+      cancelParallaxRef.current = null;
       window.removeEventListener("mousemove", onMove);
       cancelAnimationFrame(raf);
     };
@@ -92,6 +108,10 @@ export function GateScene() {
         dark: [0.55, 0.94],
         black: [0.84, 0.98],
       }}
+      onVisibility={(on) => {
+        isOnRef.current = on;
+        if (!on) cancelParallaxRef.current?.();
+      }}
       onProgress={(p) => {
         const gone = p > 0.52;
         setTitleGone((prev) => (prev === gone ? prev : gone));
@@ -104,6 +124,7 @@ export function GateScene() {
           <img
             src={`${ART}/ui/title_sky.png`}
             alt=""
+            fetchPriority="high"
             className={`${s.layer} ${s.sky} pixelated`}
             draggable={false}
           />
@@ -111,6 +132,7 @@ export function GateScene() {
           <img
             src={`${ART}/ui/title_far.png`}
             alt=""
+            fetchPriority="high"
             className={`${s.layer} ${s.far} pixelated`}
             draggable={false}
           />
@@ -121,6 +143,7 @@ export function GateScene() {
           <img
             src={`${ART}/ui/title_near.png`}
             alt=""
+            fetchPriority="high"
             className={`${s.layer} ${s.near} pixelated`}
             draggable={false}
           />

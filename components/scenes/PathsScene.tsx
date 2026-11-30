@@ -42,6 +42,8 @@ export function PathsScene() {
           src={`${ART}/intro/kelir.png`}
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           className={`${styles.kelir} pixelated`}
           draggable={false}
         />

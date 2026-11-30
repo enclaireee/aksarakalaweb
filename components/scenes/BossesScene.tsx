@@ -267,6 +267,8 @@ function BossReveal({
             key={i}
             src={`${ART}/${src}`}
             alt=""
+            loading="lazy"
+            decoding="async"
             className="pixelated"
             style={{ height: `${h}svh` }}
             draggable={false}

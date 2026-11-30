@@ -52,7 +52,10 @@
 .world {
   position: absolute;
   inset: 0;
-  /* time slows: the world drains (a filter, not a full-screen blend layer) */
+}
+
+.world {
+  /* time slows: only the world drains, not the hero or spells */
   filter: saturate(calc(1 - var(--sl) * 0.78));
 }
 

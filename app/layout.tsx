@@ -29,6 +29,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={plusJakarta.variable}>
+      <head>
+        <link
+          rel="preload"
+          as="font"
+          type="font/ttf"
+          href="/fonts/Jersey10-Regular.ttf"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="min-h-screen bg-[#0f0b1e] text-[#f8f4ec] antialiased selection:bg-[#5ef2ff]/30 selection:text-[#fce09b]">
         <LanguageProvider>{children}</LanguageProvider>
       </body>

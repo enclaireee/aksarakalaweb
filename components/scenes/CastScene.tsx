@@ -188,28 +188,28 @@ export function CastScene() {
             ))}
             <div className={s.backdrop}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={`${s.hills} pixelated`} src={`${ART}/ui/title_far.png`} alt="" />
+              <img className={`${s.hills} pixelated`} src={`${ART}/ui/title_far.png`} alt="" loading="lazy" decoding="async" />
             </div>
 
             <div className={`${s.treeRow} ${s.farRow}`}>
               {FAR_ROW.map((tr, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} className={`${s.tree} pixelated`} src={tr.src} alt="" style={{ left: `${tr.x}vw` }} />
+                <img key={i} className={`${s.tree} pixelated`} src={tr.src} alt="" loading="lazy" decoding="async" style={{ left: `${tr.x}vw` }} />
               ))}
             </div>
 
             <div className={`${s.treeRow} ${s.midRow}`}>
               {MID_ROW.map((tr, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={i} className={`${s.tree} pixelated`} src={tr.src} alt="" style={{ left: `${tr.x}vw` }} />
+                <img key={i} className={`${s.tree} pixelated`} src={tr.src} alt="" loading="lazy" decoding="async" style={{ left: `${tr.x}vw` }} />
               ))}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={`${s.shrine} pixelated`} src={`${ART}/props/shrine_sunda.png`} alt="" />
+              <img className={`${s.shrine} pixelated`} src={`${ART}/props/shrine_sunda.png`} alt="" loading="lazy" decoding="async" />
               {[38, 92].map((x) => (
                 <div key={x} className={s.lantern} style={{ left: `${x}vw` }}>
                   <span className={s.lanternGlow} />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="pixelated" src={`${ART}/props/lantern_sunda.png`} alt="" />
+                  <img className="pixelated" src={`${ART}/props/lantern_sunda.png`} alt="" loading="lazy" decoding="async" />
                 </div>
               ))}
             </div>
@@ -271,6 +271,8 @@ export function CastScene() {
                       className={`${s.shadow} pixelated ${(lead ? bolted : burst) ? s.shadowGone : ""}`}
                       src={`${ART}/hero_shadow.png`}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                     />
                   )}
                   <div
@@ -297,7 +299,7 @@ export function CastScene() {
           {/* ---------- the one who remembers ---------- */}
           <div className={s.hero} aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={`${s.shadow} pixelated`} src={`${ART}/hero_shadow.png`} alt="" />
+            <img className={`${s.shadow} pixelated`} src={`${ART}/hero_shadow.png`} alt="" loading="lazy" decoding="async" />
             <span className={s.heroAura} />
             <PxSprite key={heroKey} src={HERO} fw={32} fh={32} sw={192} sh={576} {...hero} />
           </div>
@@ -361,9 +363,9 @@ export function CastScene() {
 
           {/* near silhouettes frame the fight */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={`${s.near} ${s.nearL} pixelated`} src={tree(0)} alt="" />
+          <img className={`${s.near} ${s.nearL} pixelated`} src={tree(0)} alt="" loading="lazy" decoding="async" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={`${s.near} ${s.nearR} pixelated`} src={tree(0)} alt="" />
+          <img className={`${s.near} ${s.nearR} pixelated`} src={tree(0)} alt="" loading="lazy" decoding="async" />
         </div>
 
         {/* ---------- the aksara, written in the air ---------- */}

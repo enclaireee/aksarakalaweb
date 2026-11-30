@@ -212,9 +212,7 @@
 .motif {
   position: absolute;
   inset: 0;
-  background-image: var(--motif);
-  background-size: 64px 64px;
-  image-rendering: pixelated;
+  overflow: hidden;
   opacity: calc(0.1 + var(--b) * 0.14);
   -webkit-mask-image: radial-gradient(
     ellipse 60% 75% at var(--bx) 55%,
@@ -226,15 +224,25 @@
     #000 0%,
     transparent 78%
   );
+}
+
+.motif::before {
+  content: "";
+  position: absolute;
+  inset: -64px 0 0 -64px;
+  background-image: var(--motif);
+  background-size: 64px 64px;
+  image-rendering: pixelated;
+  will-change: transform;
   animation: motifDrift 26s linear infinite;
 }
 
 @keyframes motifDrift {
   from {
-    background-position: 0 0;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    background-position: 64px 64px;
+    transform: translate3d(64px, 64px, 0);
   }
 }
 
@@ -675,7 +683,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rowDrift,
-  .motif,
+  .motif::before,
   .idle,
   .motes span {
     animation: none;

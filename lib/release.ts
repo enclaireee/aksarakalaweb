@@ -40,7 +40,10 @@ export async function getLatestRelease(): Promise<ReleaseInfo> {
   }
 
   try {
-    const res = await fetch(LATEST_RELEASE_API, { headers });
+    const res = await fetch(LATEST_RELEASE_API, {
+      headers,
+      signal: AbortSignal.timeout(4000),
+    });
     if (!res.ok) return EMPTY_RELEASE;
 
     const data = (await res.json()) as GitHubReleaseResponse;

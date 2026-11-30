@@ -30,14 +30,7 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
-}
-
-@font-face {
-  font-family: "Noto Sans Javanese";
-  src: url("/fonts/NotoSansJavanese.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+  unicode-range: U+1B80-1BBF;
 }
 
 :root {
@@ -80,33 +73,9 @@ body {
   font-family: "Noto Sans Sundanese", sans-serif;
 }
 
-.font-jawa {
-  font-family: "Noto Sans Javanese", sans-serif;
-}
-
 .pixelated {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-}
-
-.pixel-frame {
-  border: 2px solid var(--border-pixel);
-  box-shadow:
-    inset 0 1px 0 rgba(252, 224, 155, 0.14),
-    0 12px 32px rgba(15, 11, 30, 0.65);
-}
-
-.pixel-frame-cyan {
-  border: 2px solid rgba(94, 242, 255, 0.45);
-  box-shadow:
-    inset 0 0 18px rgba(94, 242, 255, 0.08),
-    0 0 28px rgba(94, 242, 255, 0.14);
-}
-
-.aksara-glow {
-  text-shadow:
-    0 0 10px rgba(94, 242, 255, 0.75),
-    0 0 26px rgba(28, 163, 184, 0.55);
 }
 
 @keyframes twinkle {
@@ -129,31 +98,12 @@ body {
   }
 }
 
-@keyframes sprite-idle-6 {
-  from {
-    background-position-x: 0px;
-  }
-  to {
-    background-position-x: -1152px;
-  }
-}
-
 .animate-twinkle {
   animation: twinkle 3.2s ease-in-out infinite;
 }
 
 .animate-float-rune {
   animation: float-rune 3.6s ease-in-out infinite;
-}
-
-.sprite-class-2x {
-  width: 192px;
-  height: 256px;
-  background-size: 1152px 256px;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  animation: sprite-idle-6 0.9s steps(6) infinite;
 }
 
 /* ---------------------------------------------------------------
@@ -250,8 +200,7 @@ main {
     scroll-behavior: auto;
   }
   .animate-twinkle,
-  .animate-float-rune,
-  .sprite-class-2x {
+  .animate-float-rune {
     animation: none;
   }
 }
